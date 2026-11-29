@@ -418,6 +418,29 @@ local function MigrateDB(db)
 	db.version = DB_VERSION
 end
 
+function ns.ResetList(list, listDefaults, colorKeys, colorOverrides)
+	if type(list) ~= "table" or type(listDefaults) ~= "table" then
+		return
+	end
+	for key, value in pairs(listDefaults) do
+		list[key] = value
+	end
+	list.colors = {}
+	EnsureColors(list, colorKeys, colorOverrides)
+	ValidateList(list, listDefaults)
+end
+
+function ns.ResetSettings(db)
+	if type(db) ~= "table" then
+		return
+	end
+	db.showMinimapButton = defaults.showMinimapButton
+	ns.ResetList(db.damage, damageDefaults, DAMAGE_COLORS)
+	ns.ResetList(db.heal, healDefaults, HEAL_COLORS, { crit = COLOR_DEFAULTS.healCrit })
+	ns.ResetList(db.status, statusDefaults, STATUS_COLORS)
+	ns.ResetList(db.power, powerDefaults, POWER_COLORS)
+end
+
 function ns.LoadDB(saved)
 	ns.firstRun = type(saved) ~= "table"
 	local db = ns.firstRun and {} or saved

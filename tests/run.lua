@@ -478,6 +478,21 @@ test("a tooltip cost line is the flat amount, and a percent or per-second line i
 	eq(power, nil, "plain power")
 end)
 
+test("ResetSettings restores list defaults and colors", function()
+	local db = ns.LoadDB({
+		version = 7,
+		showMinimapButton = false,
+		damage = { x = 50, fontSize = 22, colors = { physical = { r = 0, g = 0, b = 0 } } },
+	})
+	ns.ResetSettings(db)
+	eq(db.showMinimapButton, true, "minimap")
+	eq(db.damage.x, -260, "damage x")
+	eq(db.damage.fontSize, 16, "damage font")
+	eq(db.damage.colors.physical.r, 1, "physical red")
+	eq(db.heal.x, -260, "heal x")
+	eq(db.power.x, 260, "power x")
+end)
+
 test("profile export roundtrips settings and positions", function()
 	ns.db = ns.LoadDB({ version = 7, damage = { x = 50, fontSize = 22 } })
 	local str = ns.ExportProfile()

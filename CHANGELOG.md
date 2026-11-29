@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.6
+
+Settings can be restored to defaults, and `/it unlock` matches the other Joipov movers.
+
+### Added
+
+- **Reset settings** in the panel and `/it reset`.
+- `/it unlock` locks or unlocks all four lists.
+
 ## 2.4.5
 
 Settings and list positions can be copied as a string and pasted on another character or computer.

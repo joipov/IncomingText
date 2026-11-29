@@ -110,6 +110,16 @@ function ns.InitOptions()
 	local bothLock
 	local shared
 	local SyncBothLock
+	local listSettingRows = {}
+	local sharedSettings = {}
+
+	local function TrackListSetting(setting, listDefaults, key)
+		listSettingRows[#listSettingRows + 1] = {
+			setting = setting,
+			defaults = listDefaults,
+			key = key,
+		}
+	end
 
 	local function BuildPage(page, prefix, storage, listDefaults, listObj, colorRows, kind)
 		local enableVar = prefix .. "_ENABLED"
@@ -129,6 +139,7 @@ function ns.InitOptions()
 			if onChanged then
 				Settings.SetOnValueChangedCallback(var, onChanged)
 			end
+			TrackListSetting(setting, listDefaults, key)
 			local initializer = Settings.CreateCheckboxInitializer(setting, nil, tooltip)
 			if gated then
 				Gate(initializer, storage, enableVar)
@@ -152,6 +163,7 @@ function ns.InitOptions()
 				storage[key] = math.floor(Clamp(storage[key], lo, hi, listDefaults[key]) + 0.5)
 				listObj:Refresh()
 			end)
+			TrackListSetting(setting, listDefaults, key)
 			local options = Settings.CreateSliderOptions(lo, hi, step)
 			options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
 				return string.format("%.0f", value)
@@ -179,6 +191,7 @@ function ns.InitOptions()
 					listObj:ApplyPosition()
 				end
 			end)
+			TrackListSetting(setting, listDefaults, key)
 			local initializer
 			if Settings.CreateElementInitializer then
 				initializer = Settings.CreateElementInitializer("SettingsListElementTemplate", {
@@ -259,6 +272,7 @@ function ns.InitOptions()
 			Settings.SetOnValueChangedCallback(var, function()
 				listObj:Refresh()
 			end)
+			TrackListSetting(setting, listDefaults, key)
 			local initializer = Settings.CreateDropdownInitializer(setting, function()
 				local rows = choices
 				if type(choices) == "function" then
@@ -430,6 +444,7 @@ function ns.InitOptions()
 			label,
 			ns.damageDefaults[key]
 		)
+		sharedSettings[key] = setting
 		Settings.SetOnValueChangedCallback(var, function()
 			shared[key] = math.floor(Clamp(shared[key], lo, hi, ns.damageDefaults[key]) + 0.5)
 			Push(key)
@@ -451,6 +466,7 @@ function ns.InitOptions()
 			label,
 			ns.damageDefaults[key]
 		)
+		sharedSettings[key] = setting
 		Settings.SetOnValueChangedCallback(var, function()
 			Push(key)
 		end)
@@ -478,6 +494,7 @@ function ns.InitOptions()
 			label,
 			ns.damageDefaults[key]
 		)
+		sharedSettings[key] = setting
 		Settings.SetOnValueChangedCallback(var, function()
 			Push(key)
 		end)
@@ -486,6 +503,7 @@ function ns.InitOptions()
 	end
 
 	bothLock = AddSharedCheckbox("IT_BOTH_LOCK", "lockPosition", "Lock position", "Locks or unlocks all four lists. Drag any area while this is off. Type X and Y on a list page or on that mover. Right-click an area to lock it.")
+	ns.bothLockSetting = bothLock
 
 	AddSharedDropdown("IT_BOTH_FONT", "font", "Font", "Sets the font on all four lists. Fonts from other addons appear here when the shared media library is installed.", ns.FontChoices)
 	AddSharedSlider("IT_BOTH_FONT_SIZE", "fontSize", "Font size", "Sets the normal line size on all four lists.", 10, 32, 1)
@@ -516,9 +534,57 @@ function ns.InitOptions()
 		"Button on the minimap. Opens settings."
 	))
 
+	Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(
+		"Reset settings",
+		"Reset",
+		function()
+			ns.ResetAllSettings()
+		end,
+		"Restore Incoming Text settings to their defaults, including all four lists.",
+		true
+	))
+
 	ns.AddProfileShareButtons(category)
 
 	Settings.RegisterAddOnCategory(category)
+
+	function ns.ResetAllSettings()
+		local db = ns.db
+		if not db then
+			return
+		end
+		applying = true
+		ns.ResetSettings(db)
+		for i = 1, #listSettingRows do
+			local row = listSettingRows[i]
+			local value = row.defaults[row.key]
+			if value ~= nil then
+				row.setting:SetValue(value)
+			end
+		end
+		minimap:SetValue(ns.defaults.showMinimapButton)
+		for key, setting in pairs(sharedSettings) do
+			local value = ns.damageDefaults[key]
+			if value ~= nil then
+				setting:SetValue(value)
+			end
+		end
+		applying = false
+		if ns.ApplyWatching then
+			ns.ApplyWatching()
+		end
+		local lists = { ns.damageList, ns.healList, ns.statusList, ns.powerList }
+		for i = 1, #lists do
+			local list = lists[i]
+			if list and list.Refresh then
+				list:Refresh()
+			end
+		end
+		if ns.UpdateMinimapButton then
+			ns.UpdateMinimapButton()
+		end
+		ns.Print("Settings reset.")
+	end
 end
 
 -- Addon compartment, named by the TOC.
@@ -543,8 +609,42 @@ local function SlashCommand(msg)
 		ns.ShowTest()
 		return
 	end
+	if msg == "unlock" then
+		if not ns.db then
+			return
+		end
+		local locked = ns.db.damage.lockPosition and ns.db.heal.lockPosition and ns.db.status.lockPosition and ns.db.power.lockPosition
+		local nextValue = not locked
+		if ns.bothLockSetting then
+			ns.bothLockSetting:SetValue(nextValue)
+		else
+			ns.db.damage.lockPosition = nextValue
+			ns.db.heal.lockPosition = nextValue
+			ns.db.status.lockPosition = nextValue
+			ns.db.power.lockPosition = nextValue
+			local lists = { ns.damageList, ns.healList, ns.statusList, ns.powerList }
+			for i = 1, #lists do
+				if lists[i] and lists[i].ApplyLock then
+					lists[i]:ApplyLock()
+				end
+			end
+		end
+		if nextValue then
+			ns.Print("Position locked.")
+		else
+			ns.Print("Position unlocked. Drag any list or type X and Y. Right-click a mover to lock.")
+		end
+		return
+	end
+	if msg == "reset" then
+		ns.InitOptions()
+		if ns.ResetAllSettings then
+			ns.ResetAllSettings()
+		end
+		return
+	end
 	if msg == "help" then
-		ns.Print("Type /it to open settings. /it test shows sample lines.")
+		ns.Print("Type /it to open settings. /it unlock toggles the drag areas. /it reset restores defaults. /it test shows sample lines.")
 		return
 	end
 	ns.OpenSettings()

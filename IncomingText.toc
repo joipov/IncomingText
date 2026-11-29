@@ -2,7 +2,7 @@
 ## Title: Incoming Text
 ## Notes: Scrolling lists for damage, healing, combat state, and spell cost.
 ## Author: Joipov
-## Version: 2.4.5
+## Version: 2.4.6
 ## Category: |cff8b5cf6Joipov|r Tools
 ## IconTexture: Interface\Icons\INV_Shield_06
 ## SavedVariables: IncomingTextDB

@@ -16,6 +16,8 @@ Target client: World of Warcraft **Forever**, release client (`_forever_`, `## I
 | Command | Effect |
 | --- | --- |
 | `/it`, `/incoming` | Open the settings panel |
+| `/it unlock` | Toggle the drag areas on all four lists |
+| `/it reset` | Restore settings to defaults |
 | `/it test` | Show sample lines |
 | `/it help` | List these commands |
 
