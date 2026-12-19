@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.7
+
+The X and Y settings rows no longer break the Blizzard settings list.
+
+### Fixed
+
+- Pixel offset rows create the settings callback handles Blizzard expects, so opening settings no longer errors.
+
 ## 2.4.6
 
 Settings can be restored to defaults, and `/it unlock` matches the other Joipov movers.
