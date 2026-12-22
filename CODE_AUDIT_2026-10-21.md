@@ -51,8 +51,8 @@ drops a secret amount, because that line is a formatted percent or cost.
   once, and `OnUpdate` only while a line is entering or fading.
 - Settings registration uses `Settings.RegisterInitializer`; the other
   Joipov addons use the direct form. Both work on this client; no
-  mass conversion. See STYLE.md.
-- Per-list Enable rows stand in for a master Enable. Recorded in STYLE.md.
+  mass conversion.
+- Per-list Enable rows stand in for a master Enable.
 
 ## Checked in the client (manual pass, 2.3.0)
 
