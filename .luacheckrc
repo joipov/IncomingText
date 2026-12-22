@@ -22,6 +22,7 @@ globals = {
 	"IncomingText_OnAddonCompartmentLeave",
 	"SLASH_INCOMINGTEXT1",
 	"SLASH_INCOMINGTEXT2",
+	"StaticPopupDialogs",
 	SlashCmdList = { fields = { "INCOMINGTEXT" } },
 }
 
@@ -59,4 +60,11 @@ read_globals = {
 	"SettingsListElementTemplate",
 
 	"print",
+
+	"SettingsPanel",
+	"OKAY",
+	"CANCEL",
+	"ChatFontNormal",
+	"ReloadUI",
+	"StaticPopup_Show",
 }

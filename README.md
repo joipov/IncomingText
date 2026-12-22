@@ -32,6 +32,7 @@ Loaded in TOC order; modules communicate only through the shared `ns` table.
 | `Power.lua` | Spell cost, percent or raw text |
 | `Events.lua` | Hits on you, combat state, spell cost, login line |
 | `MinimapButton.lua` | LibDBIcon launcher or built-in button, addon compartment |
+| `Profile.lua` | Settings export and import as a string |
 | `Options.lua` | Damage, Healing, Status, and Power settings pages, slash commands |
 
 ## Development

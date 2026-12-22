@@ -53,7 +53,15 @@
     "MinimalSliderWithSteppersMixin",
     "GameFontHighlightSmall",
     "InputBoxTemplate",
-    "print"
+    "print",
+    "SettingsListElementTemplate",
+    "SettingsPanel",
+    "OKAY",
+    "CANCEL",
+    "ChatFontNormal",
+    "ReloadUI",
+    "StaticPopup_Show",
+    "StaticPopupDialogs"
   ],
   "diagnostics.severity": {
     "undefined-global": "Error",
