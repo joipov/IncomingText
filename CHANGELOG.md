@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.9
+
+Profile strings are read as data, and lists keep fading after a drag.
+
+### Fixed
+
+- Importing a profile string only reads data now. Before, a pasted string ran as Lua code.
+- X and Y boxes in settings always change their own setting. Blizzard reuses settings rows between addons, so a box could write to another row's setting.
+- The X and Y numbers follow the mover while you drag it.
+- A list you drag keeps fading its lines afterwards.
+- A free cast of a spell that normally costs power shows no cost.
+
 ## 2.4.8
 
 Maintenance release. Nothing changes in play.

@@ -217,12 +217,14 @@ local function DirectSpellCost(spellID)
 	if not ok then
 		return nil
 	end
-	-- No row at all is a downrank the API will not price. An unreadable
-	-- row is a combat secret, and the tooltip must not stand in for it.
+	-- No row at all is a downrank the API will not price. Any row is the
+	-- answer, even an unreadable one or a free cast, and the tooltip must
+	-- not stand in for it.
 	if costs ~= nil and not CanIndex(costs) then
 		return nil, nil, true
 	end
-	return BestCostEntry(costs)
+	local amount, powerType, secretAmount = BestCostEntry(costs)
+	return amount, powerType, secretAmount or (costs ~= nil and #costs > 0)
 end
 
 local function TooltipForSpell(spellID)
@@ -281,17 +283,17 @@ local function TooltipSpellCost(spellID)
 end
 
 --- Flat cost of this spell id, then that rank's tooltip when the API has
---- no row for it. A secret API amount is not replaced by the tooltip.
+--- no row for it. A free cast or a secret amount is not replaced by the tooltip.
 function ns.PlayerSpellCost(spellID)
 	spellID = ReadableNumber(spellID)
 	if not spellID or spellID <= 0 then
 		return nil
 	end
-	local amount, powerType, secretAmount = DirectSpellCost(spellID)
+	local amount, powerType, hasRow = DirectSpellCost(spellID)
 	if amount then
 		return amount, powerType
 	end
-	if secretAmount then
+	if hasRow then
 		return nil
 	end
 	return TooltipSpellCost(spellID)

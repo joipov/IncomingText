@@ -34,9 +34,8 @@ local function test(name, fn)
 	end
 end
 
-test("LoadDB fills defaults and reports a first run", function()
+test("LoadDB fills defaults", function()
 	local db = ns.LoadDB(nil)
-	eq(ns.firstRun, true, "firstRun")
 	eq(db.showMinimapButton, true, "showMinimapButton")
 	eq(db.enabled, nil, "enabled")
 	eq(db.colors, nil, "colors")
@@ -134,11 +133,6 @@ test("LoadDB rounds offsets to whole pixels", function()
 	local db = ns.LoadDB({ version = 7, damage = { x = 12.6, y = -20.4 } })
 	eq(db.damage.x, 13, "round x")
 	eq(db.damage.y, -20, "round y")
-end)
-
-test("LoadDB reports an existing save", function()
-	ns.LoadDB({})
-	eq(ns.firstRun, false, "firstRun")
 end)
 
 test("LoadDB keeps an explicit disabled state", function()
@@ -507,6 +501,117 @@ end)
 test("profile import rejects another addon", function()
 	ns.db = ns.LoadDB(nil)
 	eq(ns.ImportProfile("!JPV:GearStats!{showMinimapButton=false}"), nil, "other")
+end)
+
+test("profile import reads data and never runs code", function()
+	ns.db = ns.LoadDB(nil)
+	local head = "!JPV:IncomingText!"
+	for _, payload in ipairs({
+		"{[\"x\"]=(function() return 1 end)()}",
+		"{[\"x\"]=(\"y\"):rep(9)}",
+		"{[\"x\"]=1}, 2",
+		"{[\"x\"]=1",
+		"{[\"x\"]=\"open}",
+		"{[\"x\"]=nan}",
+		"",
+	}) do
+		eq(ns.ImportProfile(head .. payload), nil, payload)
+	end
+
+	local text = "quote \" slash \\ line\nreturn\r zero\0" .. "1 {[]=,}"
+	local before, seen = ns.LoadDB, nil
+	ns.LoadDB = function(data)
+		seen = data
+		return data
+	end
+	ns.db = { text = text, small = -0.00001, [3] = { on = true, off = false, empty = {} } }
+	local ok = ns.ImportProfile(ns.ExportProfile())
+	ns.LoadDB = before
+	eq(ok, true, "import")
+	eq(seen.text, text, "text")
+	eq(seen.small, -0.00001, "small")
+	eq(seen[3].on, true, "on")
+	eq(seen[3].off, false, "off")
+	eq(next(seen[3].empty), nil, "empty")
+end)
+
+test("a free cast does not fall back to the tooltip", function()
+	local costs, scans = {}, 0
+	_G.issecretvalue = function() return false end
+	_G.canaccessvalue = function() return true end
+	_G.issecrettable = function() return false end
+	_G.canaccesstable = function() return true end
+	_G.C_Spell = { GetSpellPowerCost = function() return costs end }
+	_G.C_TooltipInfo = { GetSpellByID = function()
+		scans = scans + 1
+		return { lines = { { leftText = "Renew" }, { leftText = "120 Mana" } } }
+	end }
+	load("Power.lua")
+	eq(ns.PlayerSpellCost(139), 120, "no row reads the tooltip")
+	costs = { { type = 0, cost = 0 } }
+	eq(ns.PlayerSpellCost(139), nil, "a free cast has no cost")
+	eq(scans, 1, "and reads no tooltip")
+end)
+
+-- A stand-in for any client frame, texture, or font string. It counts calls,
+-- and keeps scripts, alpha, shown state, and text.
+local function MockFrame()
+	local f = { calls = {}, scripts = {}, events = {}, shown = true, alpha = 1 }
+	local own = {
+		SetScript = function(self, name, fn) self.scripts[name] = fn end,
+		GetScript = function(self, name) return self.scripts[name] end,
+		SetAlpha = function(self, value) self.alpha = value end,
+		Show = function(self) self.shown = true end,
+		Hide = function(self) self.shown = false end,
+		SetText = function(self, value) self.text = value end,
+		RegisterEvent = function(self, event) self.events[event] = true end,
+		RegisterUnitEvent = function(self, event) self.events[event] = true end,
+		UnregisterEvent = function(self, event) self.events[event] = nil end,
+		GetFrameLevel = function() return 1 end,
+		IsMoving = function() return false end,
+		HasFocus = function() return false end,
+	}
+	return setmetatable(f, { __index = function(_, key)
+		if type(key) ~= "string" or not key:match("^%u") then
+			return nil
+		end
+		return function(self, ...)
+			self.calls[key] = (self.calls[key] or 0) + 1
+			if own[key] then
+				return own[key](self, ...)
+			end
+			if key:match("^Create") then
+				return MockFrame()
+			end
+			return nil
+		end
+	end })
+end
+
+test("a list keeps fading after it is dragged", function()
+	local frames = {}
+	_G.CreateFrame = function()
+		local f = MockFrame()
+		frames[#frames + 1] = f
+		return f
+	end
+	_G.GetTime = function() return 100 end
+	_G.GameTooltip = MockFrame()
+	ns.db = ns.LoadDB({ version = ns.DB_VERSION, damage = { lockPosition = false } })
+	load("List.lua")
+	ns.AddLine(ns.damageList, "-10", "physical")
+	local frame = ns.damageList.frame
+	local fade = frame.scripts.OnUpdate
+	eq(type(fade), "function", "fading")
+	for i = 1, #frames do
+		if frames[i].scripts.OnDragStart then
+			frames[i].scripts.OnDragStart(frames[i])
+			eq(frame.scripts.OnUpdate ~= fade, true, "the drag takes over")
+			frames[i].scripts.OnDragStop(frames[i])
+			break
+		end
+	end
+	eq(frame.scripts.OnUpdate, fade, "the fade resumes")
 end)
 
 if failed > 0 then

@@ -261,7 +261,6 @@ local function CopyDefaults(db)
 	if type(db.showMinimapButton) ~= "boolean" then
 		db.showMinimapButton = defaults.showMinimapButton
 	end
-	EnsureLists(db)
 end
 
 local function Validate(db)
@@ -272,25 +271,10 @@ local function Near(a, b)
 	return type(a) == "number" and math.abs(a - b) < 0.02
 end
 
--- Only the original gold. A critical color the player chose stays.
+-- Only the original color. A color the player chose stays.
 local function RetintList(list, key, oldR, oldG, oldB, fallback)
 	local colors = type(list) == "table" and list.colors or nil
 	local row = colors and colors[key]
-	if type(row) ~= "table" or not fallback then
-		return
-	end
-	if Near(row.r, oldR) and Near(row.g, oldG) and Near(row.b, oldB) then
-		row.r = fallback[1]
-		row.g = fallback[2]
-		row.b = fallback[3]
-	end
-end
-
--- Only the original pair. A color the player chose stays.
-local function Retint(db, key, oldR, oldG, oldB)
-	local colors = db.colors
-	local row = colors and colors[key]
-	local fallback = COLOR_DEFAULTS[key]
 	if type(row) ~= "table" or not fallback then
 		return
 	end
@@ -396,8 +380,8 @@ local function MigrateDB(db)
 		version = 0
 	end
 	if version < 2 then
-		Retint(db, "nature", 0.30, 0.90, 0.30)
-		Retint(db, "heal", 0.30, 0.95, 0.45)
+		RetintList(db, "nature", 0.30, 0.90, 0.30, COLOR_DEFAULTS.nature)
+		RetintList(db, "heal", 0.30, 0.95, 0.45, COLOR_DEFAULTS.heal)
 	end
 	if version < 3 then
 		SplitLists(db)
@@ -418,7 +402,7 @@ local function MigrateDB(db)
 	db.version = DB_VERSION
 end
 
-function ns.ResetList(list, listDefaults, colorKeys, colorOverrides)
+local function ResetList(list, listDefaults, colorKeys, colorOverrides)
 	if type(list) ~= "table" or type(listDefaults) ~= "table" then
 		return
 	end
@@ -435,15 +419,14 @@ function ns.ResetSettings(db)
 		return
 	end
 	db.showMinimapButton = defaults.showMinimapButton
-	ns.ResetList(db.damage, damageDefaults, DAMAGE_COLORS)
-	ns.ResetList(db.heal, healDefaults, HEAL_COLORS, { crit = COLOR_DEFAULTS.healCrit })
-	ns.ResetList(db.status, statusDefaults, STATUS_COLORS)
-	ns.ResetList(db.power, powerDefaults, POWER_COLORS)
+	ResetList(db.damage, damageDefaults, DAMAGE_COLORS)
+	ResetList(db.heal, healDefaults, HEAL_COLORS, { crit = COLOR_DEFAULTS.healCrit })
+	ResetList(db.status, statusDefaults, STATUS_COLORS)
+	ResetList(db.power, powerDefaults, POWER_COLORS)
 end
 
 function ns.LoadDB(saved)
-	ns.firstRun = type(saved) ~= "table"
-	local db = ns.firstRun and {} or saved
+	local db = type(saved) == "table" and saved or {}
 	MigrateDB(db)
 	CopyDefaults(db)
 	Validate(db)

@@ -589,7 +589,7 @@ local function CreateList(key)
 			return
 		end
 		local x, y = cfg.x, cfg.y
-		if list.frame and list.frame.IsMoving and list.frame:IsMoving() then
+		if list.frame and list.frame.isMoving then
 			local _, _, _, fx, fy = list.frame:GetPoint(1)
 			if not SecretBlocked(fx) and type(fx) == "number" then
 				x = fx
@@ -697,6 +697,7 @@ local function CreateList(key)
 		end
 		GameTooltip:Hide()
 		list.frame:StartMoving()
+		list.frame.isMoving = true
 		list.frame:SetScript("OnUpdate", PaintCoordBar)
 	end
 
@@ -706,7 +707,11 @@ local function CreateList(key)
 		end
 		list.frame:SetScript("OnUpdate", nil)
 		list.frame:StopMovingOrSizing()
+		list.frame.isMoving = false
 		SavePosition()
+		-- The drag took over the fade's OnUpdate. Hand it back.
+		list.watchingFade = false
+		StartFade()
 	end
 
 	local function CreateHandle(parent, alpha)
