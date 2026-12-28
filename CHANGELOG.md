@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.8
+
+Maintenance release. Nothing changes in play.
+
+### Changed
+
+- The release build uses the current GitHub checkout action.
+
 ## 2.4.7
 
 The X and Y settings rows no longer break the Blizzard settings list.
