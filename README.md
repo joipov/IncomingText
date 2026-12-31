@@ -41,7 +41,7 @@ The repository lives outside the game folder; the AddOns entry is a
 directory junction to it:
 
 ```
-mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\IncomingText" "D:\Repos\Joipov\IncomingText"
+mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\IncomingText" "E:\Development\Joipov\IncomingText"
 ```
 
 The same link works under `_classic_beta_` if the old beta client is still installed.
